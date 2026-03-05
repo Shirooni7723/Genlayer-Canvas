@@ -1,12 +1,51 @@
 // src/utils/aiService.js
 import { searchByKeywords, buildContext } from './searchDocs';
 
-const OPENROUTER_API_KEY = import.meta.env.VITE_OPENROUTER_API_KEY;
+const ENV_API_KEY = import.meta.env.VITE_OPENROUTER_API_KEY;
 const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const LOCAL_STORAGE_KEY = 'genlayer_canvas_api_key';
 
-// Validate API key on load
-if (!OPENROUTER_API_KEY || OPENROUTER_API_KEY === 'your_openrouter_api_key_here') {
-  console.error('⚠️ Missing or invalid VITE_OPENROUTER_API_KEY. Create a .env file with your OpenRouter API key.');
+/**
+ * Get the active API key — user-provided key takes priority over .env
+ */
+export function getAPIKey() {
+  const userKey = localStorage.getItem(LOCAL_STORAGE_KEY);
+  if (userKey && userKey.trim()) return userKey.trim();
+  return ENV_API_KEY || '';
+}
+
+/**
+ * Set a user-provided API key (persisted in localStorage)
+ */
+export function setUserAPIKey(key) {
+  if (key && key.trim()) {
+    localStorage.setItem(LOCAL_STORAGE_KEY, key.trim());
+  } else {
+    localStorage.removeItem(LOCAL_STORAGE_KEY);
+  }
+}
+
+/**
+ * Clear the user-provided API key
+ */
+export function clearUserAPIKey() {
+  localStorage.removeItem(LOCAL_STORAGE_KEY);
+}
+
+/**
+ * Check if an API key is available (either user-provided or .env)
+ */
+export function hasAPIKey() {
+  const key = getAPIKey();
+  return !!key && key !== 'your_openrouter_api_key_here';
+}
+
+/**
+ * Check if the current key is user-provided vs .env
+ */
+export function isUserProvidedKey() {
+  const userKey = localStorage.getItem(LOCAL_STORAGE_KEY);
+  return !!(userKey && userKey.trim());
 }
 
 // Rate limiting configuration
@@ -59,11 +98,16 @@ function queueRequest(fn) {
  * Make API call with error handling
  */
 async function makeAPICall(messages, maxTokens = 1024) {
+  const apiKey = getAPIKey();
+  if (!apiKey || apiKey === 'your_openrouter_api_key_here') {
+    throw new Error('No API key configured. Click the key icon in the dock to enter your OpenRouter API key.');
+  }
+
   const response = await fetch(API_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+      'Authorization': `Bearer ${apiKey}`,
       'HTTP-Referer': window.location.origin,
       'X-Title': 'GenLayer Canvas'
     },
