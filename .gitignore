@@ -33,5 +33,8 @@ dist-ssr
 Design_Template/
 Gensyn INfo/
 
+# Large data files not used by application
+src/data/embeddings.json
+
 # Lock files (optional — remove this line if you want lock file tracked)
 package-lock.json

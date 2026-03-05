@@ -1,108 +1,181 @@
 # GenLayer Canvas
 
-An interactive AI-powered knowledge canvas for exploring GenLayer's AI-native blockchain ecosystem. Features Intelligent Contract exploration, RAG-powered documentation search, and an infinite canvas for branching AI conversations.
+**The definitive AI-powered workspace for the GenLayer ecosystem.**
 
-## ✨ Features
+GenLayer Canvas is a spatial intelligence platform that merges retrieval-augmented generation with an infinite node-based canvas. It is purpose-built for developers, researchers, and builders working within the GenLayer blockchain -- providing real-time access to GenLayer documentation, Intelligent Contract templates, and multi-threaded AI conversations, all operating inside a single, zero-distraction interface.
 
-- 🤖 **Hybrid RAG System** - Searches GenLayer documentation first, falls back to AI knowledge
-- 🎨 **Interactive Canvas** - Create, connect, and merge chat nodes
-- 📜 **Intelligent Contract Explorer** - Browse, read, and copy GenLayer contract templates with syntax highlighting
-- 🔗 **Quick Links** - One-click access to Studio, Builder Program, Docs, and GitHub
-- ✍️ **Text Highlighting** - Select text to create new contextual chat nodes
-- 📐 **Math Rendering** - Beautiful LaTeX/KaTeX equation display
-- 🔗 **Markdown Support** - Full markdown with links, code blocks, and formatting
-- 🎬 **Loading Animation** - Smooth loading screen experience
+This is not a wrapper around a chatbot. This is a fully engineered research environment where every conversation exists as a node on a spatial canvas, every response is grounded in GenLayer's own knowledge base before falling back to general AI reasoning, and every interaction can branch, merge, and evolve into deeper threads of inquiry.
 
-## 🚀 Getting Started
+---
 
-### Prerequisites
+## Why GenLayer Canvas Exists
 
-- Node.js 16+ 
-- npm or yarn
-- OpenRouter API key
+Large language models hallucinate. Documentation gets buried. Context gets lost across tabs. GenLayer Canvas solves all three problems simultaneously.
 
-### Installation
+The system implements a retrieval-augmented generation pipeline that searches a curated GenLayer knowledge base first, injects the highest-relevance documentation chunks as context, and only then sends the enriched prompt to the language model. The result: every answer about Intelligent Contracts, Optimistic Democracy consensus, the Equivalence Principle, validator economics, or the GenLayer simulator is sourced from real documentation -- not fabricated.
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/your-repo/GenLayer-Canvas.git
-   cd GenLayer-Canvas
-   ```
+Conversations are not confined to a single linear thread. They live as independent, draggable nodes on an infinite canvas powered by React Flow. Select any fragment of text inside a response to spawn a branching conversation. Merge two separate threads into one. Delete what you do not need. The canvas becomes a living, evolving map of your research.
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
+---
 
-3. **Set up environment variables**
-   ```bash
-   cp .env.example .env
-   ```
-   
-   Edit `.env` and add your OpenRouter API key:
-   ```
-   VITE_OPENROUTER_API_KEY=your_api_key_here
-   ```
+## Core Capabilities
 
-4. **Run development server**
-   ```bash
-   npm run dev
-   ```
+### Retrieval-Augmented AI Pipeline
+Every user query passes through a keyword-based relevance engine that scores and retrieves the most pertinent chunks from a 23-piece curated GenLayer knowledge base. Matched documentation is injected directly into the system prompt before the language model generates a response. When no documentation matches, the model falls back to general knowledge while maintaining its GenLayer-expert persona.
 
-5. **Build for production**
-   ```bash
-   npm run build
-   ```
+### Infinite Spatial Canvas
+Conversations are rendered as fully interactive nodes on a pannable, zoomable canvas. Each node maintains its own independent message history, scroll state, and context window. Nodes can be repositioned freely, connected with edges, branched from selected text, or merged together to consolidate threads.
 
-## 🎯 Usage
+### Intelligent Contract Explorer
+A built-in contract browser ships with production-grade GenLayer contract templates:
 
-- **Ask Questions** - Type in the chat box to query GenLayer documentation
-- **Create Chat Nodes** - Press `Ctrl/Cmd + Click` on canvas to add new chat nodes
-- **Contract Explorer** - Click "Contract Explorer" button to add a contract browser node
-- **Highlight & Branch** - Select text in any message to create a new node with that context
-- **Merge Conversations** - Click "Merge" button to combine two chat node conversations
-- **Quick Links** - Use top-bar links to access Studio, Builder Program, Docs, GitHub
-- **Navigate Canvas** - Drag nodes, zoom with scroll, pan by dragging canvas
+- **Simple Storage** -- fundamental state management patterns
+- **LLM-Powered ERC20** -- token contracts enhanced with language model logic
+- **Prediction Market** -- decentralized prediction markets with AI resolution
+- **Web Oracle** -- contracts that fetch and process external web data
 
-## 🛠️ Tech Stack
+Every contract is rendered with full Python syntax highlighting and is ready to read, study, and deploy.
 
-- **Frontend**: React 19 + Vite
-- **Styling**: Tailwind CSS
-- **Canvas**: React Flow (xyflow)
-- **AI**: DeepSeek via OpenRouter
-- **Markdown**: react-markdown + remark/rehype plugins
-- **Math**: KaTeX
+### Interface
+A monochrome black-and-white design system with an interactive particle field background, dock-based navigation, and full keyboard shortcut support. No gradients. No decorative elements. No visual noise. Pure function.
 
-## 📁 Project Structure
+---
+
+## Architecture
 
 ```
 src/
-├── components/
-│   ├── Canvas.jsx           # Main canvas with node management
-│   ├── ChatNode.jsx         # AI chat node component
-│   ├── ContractNode.jsx     # Intelligent Contract explorer node
-│   ├── LoadingScreen.jsx    # Animated loading screen
-│   └── DocumentUpload.jsx   # Document upload interface
-├── utils/
-│   ├── aiService.js         # AI API integration with GenLayer expertise
-│   └── searchDocs.js        # RAG search functionality
-├── data/
-│   ├── chunks.json          # GenLayer knowledge base chunks
-│   ├── docs.json            # Original documentation
-│   └── embeddings.json      # Vector embeddings (optional)
-└── styles/
+  components/
+    Canvas.jsx            -- Spatial canvas engine, node/edge lifecycle, interactions
+    ChatNode.jsx          -- AI chat nodes with RAG, markdown, LaTeX, branching
+    ContractNode.jsx      -- Contract explorer with syntax highlighting
+    Dock.jsx              -- Navigation dock with ecosystem links
+    LoadingScreen.jsx     -- Animated overlay loading system
+    Particles.jsx         -- Interactive particle field engine
+  utils/
+    aiService.js          -- OpenRouter integration, rate limiting, retry logic
+    searchDocs.js         -- Keyword relevance search against knowledge base
+  data/
+    chunks.json           -- 23 curated GenLayer knowledge chunks
+    docs.json             -- Extended documentation corpus
 ```
 
-## 🔐 Security
+---
 
-- API keys stored in environment variables (never committed)
-- Console logs disabled in production builds
-- Code minified and obfuscated when built
+## Stack
 
-## 📝 License
+| Layer         | Technology                                               |
+|---------------|----------------------------------------------------------|
+| Runtime       | React 19, Vite 7                                         |
+| Canvas Engine | React Flow via @xyflow/react                             |
+| Styling       | Tailwind CSS 3.4                                         |
+| AI Backend    | OpenRouter API with configurable model routing            |
+| RAG Pipeline  | Custom keyword relevance search over curated chunk store  |
+| Rendering     | react-markdown, remark-gfm, remark-math, rehype-katex    |
+| Math          | KaTeX                                                    |
 
-Private Repository - All Rights Reserved
+---
 
-## 🤝 Contributing
+## Getting Started
 
-This is a private project. Contact the repository owner for access.
+### Requirements
+
+- Node.js 16+
+- An OpenRouter API key -- obtain one at [openrouter.ai](https://openrouter.ai)
+
+### Installation
+
+```bash
+git clone https://github.com/Shirooni7723/Genlayer-Canvas.git
+cd Genlayer-Canvas
+
+npm install
+
+cp .env.example .env
+```
+
+Open the `.env` file and insert your OpenRouter API key:
+
+```
+VITE_OPENROUTER_API_KEY=your_key_here
+```
+
+### Development
+
+```bash
+npm run dev
+```
+
+### Production
+
+```bash
+npm run build
+npm run preview
+```
+
+---
+
+## How the RAG Pipeline Works
+
+1. A query enters through any chat node on the canvas.
+2. The search engine scans the GenLayer knowledge base using keyword matching and relevance scoring against 23 curated documentation chunks.
+3. The top-matching chunks are injected into the system prompt as grounding context.
+4. The enriched prompt is sent to the language model via OpenRouter.
+5. The model generates a response that is anchored in GenLayer documentation. If no chunks match, general knowledge is used with the GenLayer-expert persona intact.
+
+All responses render full Markdown, fenced code blocks with syntax highlighting, and LaTeX mathematics via KaTeX.
+
+---
+
+## Canvas Controls
+
+| Action                        | Method                                          |
+|-------------------------------|-------------------------------------------------|
+| Create new chat node          | Ctrl/Cmd + Click on empty canvas                |
+| Open contract explorer        | Click "Contracts" in the dock                   |
+| Branch from selected text     | Select any text inside a response               |
+| Merge two conversations       | Click "Merge", then select two nodes            |
+| Delete a node                 | Click the delete button on any node             |
+| Navigate the ecosystem        | Use dock links: Studio, Builders, Docs, GitHub  |
+| View keyboard shortcuts       | Click the "?" button                            |
+
+---
+
+## Security
+
+- API keys are stored in environment variables exclusively and are never committed to version control.
+- The `.env.example` file ships with placeholder values only.
+- Console output is suppressed in production builds.
+- All production bundles are minified and optimized.
+- Content security headers are applied in the HTML entry point.
+
+---
+
+## Project Structure
+
+```
+genlayer-canvas/
+  public/
+    logo.png              -- Application logo
+  src/
+    App.jsx               -- Root application component
+    main.jsx              -- Entry point with environment guards
+    index.css             -- Global styles and Tailwind directives
+    components/           -- All UI components
+    utils/                -- AI service and search utilities
+    data/                 -- Knowledge base and documentation
+  index.html              -- HTML shell with security headers
+  vite.config.js          -- Vite build configuration
+  tailwind.config.js      -- Tailwind theme configuration
+  .env.example            -- Environment variable template
+```
+
+---
+
+## License
+
+This project is built for the GenLayer ecosystem.
+
+---
+
+Built with precision. Engineered for depth. Designed for builders who demand more than a chat window.
