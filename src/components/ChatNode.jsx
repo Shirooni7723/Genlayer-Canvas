@@ -11,21 +11,39 @@ function ChatNode({ data }) {
   const [selectedText, setSelectedText] = useState('');
   const [selectionPosition, setSelectionPosition] = useState(null);
   const messagesRef = useRef(null);
+  const textareaRef = useRef(null);
+
+  // Auto-resize textarea
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      const scrollHeight = textareaRef.current.scrollHeight;
+      textareaRef.current.style.height = `${Math.min(scrollHeight, 120)}px`;
+    }
+  }, [input]);
 
   const handleSubmit = (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     if (input.trim() && !data.isLoading) {
       data.onSendMessage(input);
       setInput('');
       setSelectedText('');
+      if (textareaRef.current) {
+        textareaRef.current.style.height = 'auto';
+      }
     }
   };
 
-  // Handle text selection
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmit();
+    }
+  };
+
   const handleTextSelection = () => {
     const selection = window.getSelection();
     const text = selection.toString().trim();
-    
     if (text && messagesRef.current?.contains(selection.anchorNode)) {
       const range = selection.getRangeAt(0);
       const rect = range.getBoundingClientRect();
@@ -41,7 +59,6 @@ function ChatNode({ data }) {
     }
   };
 
-  // Handle click outside to clear selection
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (messagesRef.current && !messagesRef.current.contains(e.target)) {
@@ -49,12 +66,10 @@ function ChatNode({ data }) {
         setSelectionPosition(null);
       }
     };
-
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Handle creating new node from selection
   const handleCreateNodeFromSelection = () => {
     data.onHighlightReply(selectedText);
     setSelectedText('');
@@ -62,12 +77,10 @@ function ChatNode({ data }) {
     window.getSelection()?.removeAllRanges();
   };
 
-
-
   return (
     <div 
-      className={`relative bg-dark-card border rounded-lg shadow-xl w-80 ${
-        data.isSelectedForMerge ? 'border-blue-500 border-2' : 'border-dark-border'
+      className={`relative rounded-lg shadow-xl w-80 border bg-[#f5f5f5] border-[#e0e0e0] ${
+        data.isSelectedForMerge ? 'border-black border-2' : ''
       } ${data.isMergeMode ? 'cursor-pointer' : ''}`}
     >
       <Handle type="target" position={Position.Top} className="w-3 h-3" />
@@ -76,8 +89,7 @@ function ChatNode({ data }) {
       <div className="p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            {/* Drag Handle Icon */}
-            <div className="cursor-move hover:bg-gray-700 p-1 rounded" style={{ cursor: 'move' }}>
+            <div className="cursor-move hover:opacity-70 p-1 rounded" style={{ cursor: 'move' }}>
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <circle cx="4" cy="4" r="1.5" fill="currentColor" className="text-gray-400"/>
                 <circle cx="4" cy="8" r="1.5" fill="currentColor" className="text-gray-400"/>
@@ -87,18 +99,25 @@ function ChatNode({ data }) {
                 <circle cx="8" cy="12" r="1.5" fill="currentColor" className="text-gray-400"/>
               </svg>
             </div>
-            <span className="text-sm font-medium nodrag" style={{ color: '#fad7d1' }}>Gensyn Chat</span>
+            <span className="text-sm font-medium nodrag text-black">GenLayer Chat</span>
           </div>
           <div className="flex gap-2">
             <button 
               onClick={() => data.onMerge()}
-              className={`text-xs px-2 py-1 rounded nodrag ${
+              className={`text-xs px-2 py-1 rounded nodrag transition-colors ${
                 data.isMergeMode 
-                  ? 'bg-blue-600 text-white' 
-                  : 'bg-dark-bg text-gray-400 hover:text-gray-300'
+                  ? 'bg-black text-white'
+                  : 'bg-[#e0e0e0] text-gray-600 hover:text-black'
               }`}
             >
               {data.isMergeMode ? 'Merging...' : 'Merge'}
+            </button>
+            <button
+              onClick={() => data.onDelete?.()}
+              className="text-xs px-1.5 py-1 rounded nodrag transition-colors bg-[#e0e0e0] text-gray-500 hover:text-black"
+              title="Delete node"
+            >
+              ✕
             </button>
           </div>
         </div>
@@ -109,10 +128,7 @@ function ChatNode({ data }) {
         ref={messagesRef}
         className="p-6 max-h-[400px] overflow-y-auto scrollbar-hide nowheel nodrag"
         onMouseUp={handleTextSelection}
-        onMouseDown={(e) => {
-          // Prevent drag when clicking on text
-          e.stopPropagation();
-        }}
+        onMouseDown={(e) => e.stopPropagation()}
         style={{
           scrollbarWidth: 'none',
           msOverflowStyle: 'none',
@@ -124,64 +140,47 @@ function ChatNode({ data }) {
       >
         {data.messages && data.messages.length > 0 ? (
           data.messages.map((msg, idx) => (
-            <div 
-              key={idx} 
-              className="mb-6 last:mb-0"
-              data-message={msg.content}
-            >
+            <div key={idx} className="mb-6 last:mb-0" data-message={msg.content}>
               {msg.isMergeMarker ? (
-                <div className="text-center text-blue-400 text-sm py-2 border-t border-b border-blue-900">
+                <div className="text-center text-sm py-2 border-t border-b text-gray-500 border-gray-300">
                   {msg.content}
                 </div>
               ) : msg.isContext ? (
-                <div className="bg-blue-900/30 border border-blue-800 rounded p-3 text-sm text-blue-300 mb-2">
+                <div className="rounded p-3 text-sm mb-2 border bg-black/5 border-black/10 text-gray-700">
                   {msg.content}
                 </div>
               ) : (
                 <>
-                  <div className="text-xs font-medium text-gray-500 mb-2">
+                  <div className="text-xs font-medium mb-2 text-gray-400">
                     {msg.role === 'user' ? 'You' : 'AI'}
                   </div>
                   <div 
-                    className="text-gray-200 leading-relaxed select-text markdown-content"
+                    className="leading-relaxed select-text markdown-content text-gray-800"
                     style={{ userSelect: 'text', cursor: 'text' }}
                   >
                     <ReactMarkdown
                       remarkPlugins={[remarkMath, remarkGfm]}
                       rehypePlugins={[rehypeKatex]}
                       components={{
-                        // Style links
                         a: (props) => (
-                          <a 
-                            {...props} 
-                            className="text-blue-400 hover:text-blue-300 underline" 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                          />
+                          <a {...props} className="underline text-black hover:text-gray-600" target="_blank" rel="noopener noreferrer" />
                         ),
-                        // Style code blocks
                         code: ({inline, ...props}) => (
                           inline 
-                            ? <code className="bg-gray-800 px-1.5 py-0.5 rounded text-sm font-mono text-blue-300" {...props} />
-                            : <code className="block bg-gray-800 p-3 rounded text-sm font-mono overflow-x-auto" {...props} />
+                            ? <code className="px-1.5 py-0.5 rounded text-sm font-mono bg-black/10 text-gray-800" {...props} />
+                            : <code className="block p-3 rounded text-sm font-mono overflow-x-auto bg-black/5" {...props} />
                         ),
-                        // Style headings
                         h1: (props) => <h1 className="text-xl font-bold mb-3 mt-4 first:mt-0" {...props} />,
                         h2: (props) => <h2 className="text-lg font-bold mb-2 mt-4 first:mt-0" {...props} />,
                         h3: (props) => <h3 className="text-base font-semibold mb-2 mt-3 first:mt-0" {...props} />,
-                        // Style lists
                         ul: (props) => <ul className="list-disc ml-5 mb-2 space-y-1" {...props} />,
                         ol: (props) => <ol className="list-decimal ml-5 mb-2 space-y-1" {...props} />,
                         li: (props) => <li className="mb-1" {...props} />,
-                        // Style paragraphs
                         p: (props) => <p className="mb-2" {...props} />,
-                        // Style blockquotes
                         blockquote: (props) => (
-                          <blockquote className="border-l-4 border-gray-600 pl-4 italic my-2" {...props} />
+                          <blockquote className="border-l-4 border-gray-300 pl-4 italic my-2" {...props} />
                         ),
-                        // Style strong/bold
                         strong: (props) => <strong className="font-semibold" {...props} />,
-                        // Style emphasis/italic
                         em: (props) => <em className="italic" {...props} />,
                       }}
                     >
@@ -194,10 +193,9 @@ function ChatNode({ data }) {
           ))
         ) : null}
 
-        {/* Loading indicator */}
         {data.isLoading && (
-          <div className="flex items-center gap-2 text-gray-400 mt-4">
-            <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+          <div className="flex items-center gap-2 mt-4 text-gray-500">
+            <div className="w-4 h-4 border-2 border-gray-500 border-t-transparent rounded-full animate-spin"></div>
             AI is thinking...
           </div>
         )}
@@ -207,20 +205,13 @@ function ChatNode({ data }) {
       {selectedText && selectionPosition && (
         <div 
           className="absolute z-50"
-          style={{
-            top: `${selectionPosition.top}px`,
-            right: '-50px',
-            pointerEvents: 'auto',
-          }}
+          style={{ top: `${selectionPosition.top}px`, right: '-50px', pointerEvents: 'auto' }}
         >
           <button
             onClick={handleCreateNodeFromSelection}
             onMouseDown={(e) => e.stopPropagation()}
-            className="text-white rounded-full w-10 h-10 shadow-lg transition-all duration-200 flex items-center justify-center nodrag"
-            style={{ 
-              backgroundColor: '#fad7d1',
-              boxShadow: '0 10px 15px -3px rgba(250, 215, 209, 0.3), 0 4px 6px -2px rgba(250, 215, 209, 0.2)'
-            }}
+            className="rounded-full w-10 h-10 shadow-lg transition-all duration-200 flex items-center justify-center nodrag bg-black text-white"
+            style={{ boxShadow: '0 10px 15px -3px rgba(0,0,0,0.2)' }}
             title="Create new node with this context"
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -231,20 +222,44 @@ function ChatNode({ data }) {
       )}
 
       {/* Input Area */}
-      <div 
-        className="p-4 nodrag"
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <form onSubmit={handleSubmit}>
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about gensyn"
-            disabled={data.isLoading}
-            className="w-full bg-transparent border-none text-white placeholder-gray-500 focus:outline-none disabled:opacity-50 text-sm"
-          />
-        </form>
+      <div className="p-3 nodrag" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="flex flex-col rounded-xl border border-[#e0e0e0] bg-white p-2 shadow-sm">
+          <div className="relative flex w-full items-end">
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Ask about GenLayer..."
+              disabled={data.isLoading}
+              className="w-full min-h-[36px] max-h-[120px] resize-none border-none bg-transparent text-black text-sm placeholder-gray-400 focus:outline-none disabled:opacity-50 pr-2 leading-relaxed nowheel"
+              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            />
+          </div>
+
+          {/* Send Button */}
+          <div className="flex items-center justify-end mt-1.5">
+            <button
+              onClick={handleSubmit}
+              disabled={!input.trim() && !data.isLoading}
+              className="flex items-center justify-center w-8 h-8 rounded-full transition-all duration-200 nodrag"
+              style={{
+                backgroundColor: input.trim() ? '#000000' : 'rgba(156, 163, 175, 0.3)',
+                color: input.trim() ? '#ffffff' : '#9ca3af',
+                cursor: input.trim() ? 'pointer' : 'default',
+                transform: input.trim() ? 'scale(1)' : 'scale(0.9)',
+                boxShadow: input.trim() ? '0 0 12px rgba(0,0,0,0.15)' : 'none',
+              }}
+              title="Send message"
+            >
+              {/* Arrow Up — clean send icon */}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 19V5M5 12L12 5L19 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
 
       <Handle type="source" position={Position.Bottom} className="w-3 h-3" />

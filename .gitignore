@@ -8,6 +8,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+
 dist
 dist-ssr
 *.local
@@ -27,3 +28,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Design references and local info (not needed in repo)
+Design_Template/
+Gensyn INfo/
+
+# Lock files (optional — remove this line if you want lock file tracked)
+package-lock.json

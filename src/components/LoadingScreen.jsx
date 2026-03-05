@@ -1,67 +1,82 @@
-// src/components/LoadingScreen.jsx
 import React, { useState, useEffect } from 'react';
 
-function LoadingScreen({ onLoadComplete }) {
-  const [progress, setProgress] = useState(0);
-  const [isComplete, setIsComplete] = useState(false);
+function LoadingScreen({ onComplete, children }) {
+  const [percentage, setPercentage] = useState(0);
+  const [isClipping, setIsClipping] = useState(false);
+  const [showContent, setShowContent] = useState(false);
 
   useEffect(() => {
-    // Simulate loading with smooth progress
-    const duration = 2000; // 2 seconds
-    const intervalTime = 20; // Update every 20ms
-    const increment = 100 / (duration / intervalTime);
-    
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        const newProgress = prev + increment;
-        if (newProgress >= 100) {
-          clearInterval(interval);
-          setIsComplete(true);
-          // Wait for animation to complete before calling callback
-          setTimeout(() => {
-            onLoadComplete?.();
-          }, 500);
-          return 100;
-        }
-        return newProgress;
-      });
-    }, intervalTime);
+    const duration = 2000;
+    const startTime = Date.now();
 
-    return () => clearInterval(interval);
-  }, [onLoadComplete]);
+    const animatePercentage = () => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const currentPercentage = Math.round(progress * 100);
+
+      setPercentage(currentPercentage);
+
+      if (progress < 1) {
+        requestAnimationFrame(animatePercentage);
+      } else {
+        setTimeout(() => {
+          setIsClipping(true);
+          setTimeout(() => {
+            setShowContent(true);
+            onComplete?.();
+          }, 400);
+        }, 100);
+      }
+    };
+
+    requestAnimationFrame(animatePercentage);
+  }, [onComplete]);
 
   return (
-    <div 
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-black transition-opacity duration-500 ${
-        isComplete ? 'opacity-0 pointer-events-none' : 'opacity-100'
-      }`}
-    >
-      <div className="flex flex-col items-center gap-8">
-        {/* Logo/Title */}
-        <div className="text-center flex flex-col items-center gap-4">
-          {/* Add your logo here */}
-          <img src="/logo.png" alt="Gensyn Logo" className="w-16 h-16 object-contain" />
-          <h1 className="text-4xl font-bold tracking-wider" style={{ color: '#fad7d1' }}>
-            GENSYN CANVAS
-          </h1>
-        </div>
-
-        {/* Loading Bar Container */}
-        <div className="relative w-[400px] h-2 bg-gray-800 rounded-full overflow-hidden">
-          {/* White loading bar */}
-          <div
-            className="absolute top-0 left-0 h-full bg-white transition-all duration-200 ease-out rounded-full"
-            style={{
-              width: `${progress}%`,
-              boxShadow: '0 0 20px rgba(255, 255, 255, 0.5)'
-            }}
-          >
-            {/* Shine effect */}
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white to-transparent opacity-30 animate-shimmer"></div>
-          </div>
+    <>
+      {/* Loading Overlay */}
+      <div
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 11,
+          backgroundColor: '#ffffff',
+          clipPath: isClipping ? 'inset(0 0 100% 0)' : 'inset(0 0 0% 0)',
+          pointerEvents: isClipping ? 'none' : 'auto',
+          transition: 'clip-path 0.4s ease-in-out',
+        }}
+      >
+        {/* Percentage Counter */}
+        <div
+          style={{
+            position: 'absolute',
+            right: 'clamp(1rem, 2vw, 3rem)',
+            bottom: 'clamp(1rem, 2vw, 3rem)',
+            fontSize: 'clamp(3rem, 8vw, 12rem)',
+            fontWeight: 700,
+            color: '#000000',
+            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+            lineHeight: 1,
+          }}
+        >
+          {percentage}%
         </div>
       </div>
-    </div>
+
+      {/* Page Content */}
+      <div
+        style={{
+          opacity: showContent ? 1 : 0,
+          transform: showContent ? 'translateY(0)' : 'translateY(100px)',
+          transition: 'opacity 0.6s ease-out, transform 0.6s ease-out',
+        }}
+      >
+        {children}
+      </div>
+    </>
   );
 }
 

@@ -4,6 +4,11 @@ import { searchByKeywords, buildContext } from './searchDocs';
 const OPENROUTER_API_KEY = import.meta.env.VITE_OPENROUTER_API_KEY;
 const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
+// Validate API key on load
+if (!OPENROUTER_API_KEY || OPENROUTER_API_KEY === 'your_openrouter_api_key_here') {
+  console.error('⚠️ Missing or invalid VITE_OPENROUTER_API_KEY. Create a .env file with your OpenRouter API key.');
+}
+
 // Rate limiting configuration
 let requestQueue = [];
 let isProcessing = false;
@@ -60,10 +65,10 @@ async function makeAPICall(messages) {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
       'HTTP-Referer': window.location.origin,
-      'X-Title': 'Gensyn Canvas'
+      'X-Title': 'GenLayer Canvas'
     },
     body: JSON.stringify({
-      model: 'deepseek/deepseek-chat',
+      model: 'stepfun/step-3.5-flash:free',
       messages: messages,
       temperature: 0.4,
     })
@@ -95,30 +100,34 @@ export async function sendMessageToAI(conversationHistory, newMessage) {
 
       // Build system prompt based on whether we found relevant context
       const systemPrompt = hasRelevantContext
-        ? `You are an expert AI assistant specializing in Gensyn's decentralized ML training technology, research papers, and documentation.
+        ? `You are an expert AI assistant specializing in GenLayer's AI-native blockchain technology, Intelligent Contracts, Optimistic Democracy consensus, and the GenLayer ecosystem.
 
 Your role:
-- Answer questions using the provided Gensyn documentation context below
-- Provide detailed, technical explanations
-- DO NOT mention source names like "Blog 01", "Blog 02", "Paper 3", etc. in your response
+- Answer questions using the provided GenLayer documentation context below
+- Provide detailed, technical explanations about GenLayer's unique features
+- DO NOT mention source names like "Doc 01", "Doc 02", etc. in your response
 - DO NOT say things like "According to..." or "As mentioned in..."
 - Simply provide the information naturally as if it's your knowledge
-- If the question is about Gensyn but the context is insufficient, supplement with general ML/AI knowledge
-- For general questions unrelated to Gensyn (math, equations, concepts), answer using your knowledge directly
+- You understand Intelligent Contracts (Python-based smart contracts with AI capabilities)
+- You understand Optimistic Democracy consensus and the Equivalence Principle
+- If the question is about GenLayer but the context is insufficient, supplement with general blockchain/AI knowledge
+- For general questions unrelated to GenLayer (math, equations, concepts), answer using your knowledge directly
 - Format mathematical equations using LaTeX notation with $ for inline math and $$ for block equations
 - Use proper markdown formatting for code, lists, and emphasis
+- When showing GenLayer contract code, use Python syntax
 
-Context from Gensyn documentation:
+Context from GenLayer documentation:
 ${context}`
-        : `You are an expert AI assistant with deep knowledge of machine learning, decentralized systems, and AI training.
+        : `You are an expert AI assistant with deep knowledge of blockchain, AI, smart contracts, and decentralized systems.
 
 Your role:
-- Answer questions using your general knowledge about ML, AI, distributed systems, and related topics
+- Answer questions using your general knowledge about blockchain, AI, distributed systems, and related topics
 - Be detailed, technical, and helpful
 - Format mathematical equations using proper notation
-- If asked about Gensyn specifically, mention that you don't have specific documentation available but can provide general insights
+- If asked about GenLayer specifically, share what you know about AI-native blockchains, Intelligent Contracts, and Optimistic Democracy consensus
+- GenLayer is a blockchain where AI is part of the consensus mechanism, enabling contracts that can process natural language and access the internet
 
-Note: No relevant Gensyn documentation was found for this query. Answering with general knowledge.`;
+Note: No relevant GenLayer documentation was found for this query. Answering with general knowledge.`;
 
       // Build messages array
       const messages = [
@@ -161,30 +170,33 @@ export async function getAnswerFromAI(query) {
 
       // Build system prompt based on whether we found relevant context
       const systemPrompt = hasRelevantContext
-        ? `You are an expert AI assistant specializing in Gensyn's decentralized ML training technology, research papers, and documentation.
+        ? `You are an expert AI assistant specializing in GenLayer's AI-native blockchain technology, Intelligent Contracts, Optimistic Democracy consensus, and the GenLayer ecosystem.
 
 Your role:
-- Answer questions using the provided Gensyn documentation context below
-- Provide detailed, technical explanations
-- DO NOT mention source names like "Blog 01", "Blog 02", "Paper 3", etc. in your response
+- Answer questions using the provided GenLayer documentation context below
+- Provide detailed, technical explanations about GenLayer's unique features
+- DO NOT mention source names like "Blog 01", "Doc 02", etc. in your response
 - DO NOT say things like "According to..." or "As mentioned in..."
 - Simply provide the information naturally as if it's your knowledge
-- If the question is about Gensyn but the context is insufficient, supplement with general ML/AI knowledge
-- For general questions unrelated to Gensyn (math, equations, concepts), answer using your knowledge directly
+- You understand Intelligent Contracts (Python-based smart contracts with AI capabilities)
+- You understand Optimistic Democracy consensus and the Equivalence Principle
+- For general questions unrelated to GenLayer (math, equations, concepts), answer using your knowledge directly
 - Format mathematical equations using LaTeX notation with $ for inline math and $$ for block equations
 - Use proper markdown formatting for code, lists, and emphasis
+- When showing GenLayer contract code, use Python syntax
 
-Context from Gensyn documentation:
+Context from GenLayer documentation:
 ${context}`
-        : `You are an expert AI assistant with deep knowledge of machine learning, decentralized systems, and AI training.
+        : `You are an expert AI assistant with deep knowledge of blockchain, AI, smart contracts, and decentralized systems.
 
 Your role:
-- Answer questions using your general knowledge about ML, AI, distributed systems, and related topics
+- Answer questions using your general knowledge about blockchain, AI, distributed systems, and related topics
 - Be detailed, technical, and helpful
 - Format mathematical equations using proper notation
-- If asked about Gensyn specifically, mention that you don't have specific documentation available but can provide general insights
+- If asked about GenLayer specifically, share what you know about AI-native blockchains, Intelligent Contracts, and Optimistic Democracy consensus
+- GenLayer is a blockchain where AI is part of the consensus mechanism, enabling contracts that can process natural language and access the internet
 
-Note: No relevant Gensyn documentation was found for this query. Answering with general knowledge.`;
+Note: No relevant GenLayer documentation was found for this query. Answering with general knowledge.`;
 
       const messages = [
         {
