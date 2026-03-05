@@ -1,5 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { setUserAPIKey, clearUserAPIKey, getAPIKey, isUserProvidedKey, hasAPIKey } from '../utils/aiService';
+import {
+  AI_PROVIDERS,
+  getActiveProviderId,
+  setActiveProviderId,
+  getProviderKey,
+  setProviderKey,
+  clearProviderKey,
+  isUserStoredKey,
+  hasProviderKey,
+} from '../utils/aiService';
 
 const DOCK_LINKS = [
   { label: 'Studio', url: 'https://studio.genlayer.com' },
@@ -29,13 +38,32 @@ function KeyIcon({ active }) {
   );
 }
 
+// Chevron icon
+function ChevronIcon({ open }) {
+  return (
+    <svg
+      width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+      className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+    >
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  );
+}
+
+const providerList = Object.values(AI_PROVIDERS);
+
 function Dock({ onCreateContract }) {
   const [showKeyPanel, setShowKeyPanel] = useState(false);
+  const [selectedProvider, setSelectedProvider] = useState(getActiveProviderId());
   const [keyInput, setKeyInput] = useState('');
-  const [keyActive, setKeyActive] = useState(isUserProvidedKey());
   const [saved, setSaved] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const panelRef = useRef(null);
   const buttonRef = useRef(null);
+
+  const provider = AI_PROVIDERS[selectedProvider] || AI_PROVIDERS.openrouter;
+  const keyActive = hasProviderKey(selectedProvider);
 
   // Close panel on outside click
   useEffect(() => {
@@ -48,29 +76,37 @@ function Dock({ onCreateContract }) {
         !buttonRef.current.contains(e.target)
       ) {
         setShowKeyPanel(false);
+        setDropdownOpen(false);
       }
     }
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
   }, [showKeyPanel]);
 
-  // Load existing key into input when panel opens
+  // Load existing key into input when panel opens or provider changes
   useEffect(() => {
-    if (showKeyPanel && isUserProvidedKey()) {
-      const key = getAPIKey();
-      // Mask the key for display
-      setKeyInput(key.slice(0, 8) + '...' + key.slice(-4));
-    } else if (showKeyPanel) {
-      setKeyInput('');
+    if (showKeyPanel) {
+      const existing = getProviderKey(selectedProvider);
+      if (isUserStoredKey(selectedProvider) && existing) {
+        setKeyInput(existing.slice(0, 8) + '...' + existing.slice(-4));
+      } else {
+        setKeyInput('');
+      }
     }
-  }, [showKeyPanel]);
+    setSaved(false);
+  }, [showKeyPanel, selectedProvider]);
+
+  const handleSelectProvider = (id) => {
+    setSelectedProvider(id);
+    setActiveProviderId(id);
+    setDropdownOpen(false);
+  };
 
   const handleSaveKey = () => {
     const trimmed = keyInput.trim();
-    // Don't save masked keys
     if (!trimmed || trimmed.includes('...')) return;
-    setUserAPIKey(trimmed);
-    setKeyActive(true);
+    setProviderKey(selectedProvider, trimmed);
+    setActiveProviderId(selectedProvider);
     setSaved(true);
     setTimeout(() => {
       setSaved(false);
@@ -79,10 +115,12 @@ function Dock({ onCreateContract }) {
   };
 
   const handleClearKey = () => {
-    clearUserAPIKey();
+    clearProviderKey(selectedProvider);
     setKeyInput('');
-    setKeyActive(false);
   };
+
+  // Check if ANY provider has a key configured (for dock button color)
+  const anyKeyActive = hasProviderKey(getActiveProviderId());
 
   return (
     <div className="relative">
@@ -90,11 +128,46 @@ function Dock({ onCreateContract }) {
       {showKeyPanel && (
         <div
           ref={panelRef}
-          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-80 bg-white/90 backdrop-blur-md rounded-lg shadow-xl border border-gray-200 p-4 z-50"
+          className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 w-[340px] bg-white/90 backdrop-blur-md rounded-lg shadow-xl border border-gray-200 p-4 z-50"
         >
-          <div className="text-sm font-semibold text-black mb-1">OpenRouter API Key</div>
+          {/* Provider selector */}
+          <div className="text-sm font-semibold text-black mb-2">AI Provider</div>
+          <div className="relative mb-3">
+            <button
+              onClick={() => setDropdownOpen(!dropdownOpen)}
+              className="w-full flex items-center justify-between px-3 py-2 text-sm rounded-md border border-gray-300 bg-white text-black hover:bg-gray-50 transition-colors"
+            >
+              <span>{provider.name}</span>
+              <ChevronIcon open={dropdownOpen} />
+            </button>
+            {dropdownOpen && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-white rounded-md border border-gray-200 shadow-lg overflow-hidden z-50">
+                {providerList.map((p) => (
+                  <button
+                    key={p.id}
+                    onClick={() => handleSelectProvider(p.id)}
+                    className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 transition-colors flex items-center justify-between ${
+                      p.id === selectedProvider ? 'bg-gray-50 font-medium' : ''
+                    }`}
+                  >
+                    <span>{p.name}</span>
+                    {hasProviderKey(p.id) && (
+                      <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* API Key input */}
+          <div className="text-sm font-semibold text-black mb-1">API Key</div>
           <p className="text-xs text-gray-500 mb-3">
-            Enter your own <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" className="underline hover:text-black">OpenRouter API key</a> to use the AI chat. Your key is stored locally in your browser and never sent to our servers.
+            Get your key from{' '}
+            <a href={provider.keyUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-black">
+              {provider.name}
+            </a>
+            . Stored locally in your browser only.
           </p>
           <div className="flex gap-2">
             <input
@@ -102,11 +175,10 @@ function Dock({ onCreateContract }) {
               value={keyInput}
               onChange={(e) => setKeyInput(e.target.value)}
               onFocus={() => {
-                // Clear masked display on focus so user can type fresh
                 if (keyInput.includes('...')) setKeyInput('');
               }}
               onKeyDown={(e) => e.key === 'Enter' && handleSaveKey()}
-              placeholder="sk-or-v1-..."
+              placeholder={provider.placeholder}
               className="flex-1 px-3 py-1.5 text-sm rounded-md border border-gray-300 bg-white text-black placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-black/20"
               autoComplete="off"
               spellCheck={false}
@@ -118,12 +190,12 @@ function Dock({ onCreateContract }) {
               {saved ? 'Saved!' : 'Save'}
             </button>
           </div>
-          {keyActive && (
+          {isUserStoredKey(selectedProvider) && (
             <button
               onClick={handleClearKey}
               className="mt-2 text-xs text-red-500 hover:text-red-700 transition-colors"
             >
-              Remove custom key
+              Remove key for {provider.name}
             </button>
           )}
         </div>
@@ -143,7 +215,7 @@ function Dock({ onCreateContract }) {
         {/* API Key button */}
         <button
           ref={buttonRef}
-          onClick={() => setShowKeyPanel(!showKeyPanel)}
+          onClick={() => { setShowKeyPanel(!showKeyPanel); setDropdownOpen(false); }}
           className={`
             px-4 py-2
             flex items-center gap-2
@@ -154,12 +226,12 @@ function Dock({ onCreateContract }) {
             focus:outline-none focus:ring-0
             border-r border-gray-200
             select-none
-            ${keyActive ? 'text-green-600' : 'text-black'}
+            ${anyKeyActive ? 'text-green-600' : 'text-black'}
           `}
-          title={keyActive ? 'Custom API key active' : 'Set your API key'}
+          title={anyKeyActive ? `${AI_PROVIDERS[getActiveProviderId()].name} key active` : 'Set your API key'}
         >
-          <KeyIcon active={keyActive} />
-          <span>{keyActive ? 'Key Active' : 'API Key'}</span>
+          <KeyIcon active={anyKeyActive} />
+          <span>{anyKeyActive ? AI_PROVIDERS[getActiveProviderId()].name : 'API Key'}</span>
         </button>
 
         {/* Links */}

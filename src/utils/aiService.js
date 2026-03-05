@@ -1,52 +1,112 @@
 // src/utils/aiService.js
 import { searchByKeywords, buildContext } from './searchDocs';
 
+// ── Provider definitions ──────────────────────────────────────────────
+export const AI_PROVIDERS = {
+  openrouter: {
+    id: 'openrouter',
+    name: 'OpenRouter',
+    placeholder: 'sk-or-v1-...',
+    keyUrl: 'https://openrouter.ai/keys',
+    apiUrl: 'https://openrouter.ai/api/v1/chat/completions',
+    model: 'stepfun/step-3.5-flash:free',
+    buildHeaders: (key) => ({
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${key}`,
+      'HTTP-Referer': window.location.origin,
+      'X-Title': 'GenLayer Canvas',
+    }),
+  },
+  openai: {
+    id: 'openai',
+    name: 'OpenAI (GPT)',
+    placeholder: 'sk-...',
+    keyUrl: 'https://platform.openai.com/api-keys',
+    apiUrl: 'https://api.openai.com/v1/chat/completions',
+    model: 'gpt-4o-mini',
+    buildHeaders: (key) => ({
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${key}`,
+    }),
+  },
+  claude: {
+    id: 'claude',
+    name: 'Claude',
+    placeholder: 'sk-ant-...',
+    keyUrl: 'https://console.anthropic.com/settings/keys',
+    apiUrl: 'https://api.anthropic.com/v1/messages',
+    model: 'claude-sonnet-4-20250514',
+    buildHeaders: (key) => ({
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    }),
+  },
+  gemini: {
+    id: 'gemini',
+    name: 'Gemini',
+    placeholder: 'AIza...',
+    keyUrl: 'https://aistudio.google.com/app/apikey',
+    apiUrl: 'https://generativelanguage.googleapis.com/v1beta/models/',
+    model: 'gemini-2.0-flash',
+    buildHeaders: () => ({
+      'Content-Type': 'application/json',
+    }),
+  },
+};
+
+// ── Storage keys ──────────────────────────────────────────────────────
+const STORAGE_PROVIDER = 'genlayer_canvas_provider';
+const STORAGE_KEY_PREFIX = 'genlayer_canvas_key_';
 const ENV_API_KEY = import.meta.env.VITE_OPENROUTER_API_KEY;
-const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const LOCAL_STORAGE_KEY = 'genlayer_canvas_api_key';
 
 /**
- * Get the active API key — user-provided key takes priority over .env
+ * Get / set the active provider id
  */
-export function getAPIKey() {
-  const userKey = localStorage.getItem(LOCAL_STORAGE_KEY);
-  if (userKey && userKey.trim()) return userKey.trim();
-  return ENV_API_KEY || '';
+export function getActiveProviderId() {
+  return localStorage.getItem(STORAGE_PROVIDER) || 'openrouter';
+}
+export function setActiveProviderId(id) {
+  localStorage.setItem(STORAGE_PROVIDER, id);
+}
+export function getActiveProvider() {
+  return AI_PROVIDERS[getActiveProviderId()] || AI_PROVIDERS.openrouter;
 }
 
 /**
- * Set a user-provided API key (persisted in localStorage)
+ * Per-provider key management
  */
-export function setUserAPIKey(key) {
+export function getProviderKey(providerId) {
+  const stored = localStorage.getItem(STORAGE_KEY_PREFIX + providerId);
+  if (stored && stored.trim()) return stored.trim();
+  // Fallback: .env key only works for openrouter
+  if (providerId === 'openrouter' && ENV_API_KEY && ENV_API_KEY !== 'your_openrouter_api_key_here') {
+    return ENV_API_KEY;
+  }
+  return '';
+}
+export function setProviderKey(providerId, key) {
   if (key && key.trim()) {
-    localStorage.setItem(LOCAL_STORAGE_KEY, key.trim());
+    localStorage.setItem(STORAGE_KEY_PREFIX + providerId, key.trim());
   } else {
-    localStorage.removeItem(LOCAL_STORAGE_KEY);
+    localStorage.removeItem(STORAGE_KEY_PREFIX + providerId);
   }
 }
-
-/**
- * Clear the user-provided API key
- */
-export function clearUserAPIKey() {
-  localStorage.removeItem(LOCAL_STORAGE_KEY);
+export function clearProviderKey(providerId) {
+  localStorage.removeItem(STORAGE_KEY_PREFIX + providerId);
+}
+export function hasProviderKey(providerId) {
+  return !!getProviderKey(providerId || getActiveProviderId());
+}
+export function isUserStoredKey(providerId) {
+  const stored = localStorage.getItem(STORAGE_KEY_PREFIX + (providerId || getActiveProviderId()));
+  return !!(stored && stored.trim());
 }
 
-/**
- * Check if an API key is available (either user-provided or .env)
- */
-export function hasAPIKey() {
-  const key = getAPIKey();
-  return !!key && key !== 'your_openrouter_api_key_here';
-}
-
-/**
- * Check if the current key is user-provided vs .env
- */
-export function isUserProvidedKey() {
-  const userKey = localStorage.getItem(LOCAL_STORAGE_KEY);
-  return !!(userKey && userKey.trim());
-}
+// Convenience aliases for active provider
+export function getAPIKey() { return getProviderKey(getActiveProviderId()); }
+export function hasAPIKey() { return hasProviderKey(getActiveProviderId()); }
 
 // Rate limiting configuration
 let requestQueue = [];
@@ -95,28 +155,79 @@ function queueRequest(fn) {
 }
 
 /**
- * Make API call with error handling
+ * Make API call — automatically adapts to the active provider
  */
 async function makeAPICall(messages, maxTokens = 1024) {
-  const apiKey = getAPIKey();
-  if (!apiKey || apiKey === 'your_openrouter_api_key_here') {
-    throw new Error('No API key configured. Click the key icon in the dock to enter your OpenRouter API key.');
+  const provider = getActiveProvider();
+  const apiKey = getProviderKey(provider.id);
+  if (!apiKey) {
+    throw new Error(`No API key configured for ${provider.name}. Click the key icon in the dock to enter your key.`);
   }
 
-  const response = await fetch(API_URL, {
+  // ── Claude uses a different request/response shape ──
+  if (provider.id === 'claude') {
+    const systemMsg = messages.find(m => m.role === 'system');
+    const nonSystem = messages.filter(m => m.role !== 'system');
+    const body = {
+      model: provider.model,
+      max_tokens: maxTokens,
+      messages: nonSystem,
+    };
+    if (systemMsg) body.system = systemMsg.content;
+
+    const response = await fetch(provider.apiUrl, {
+      method: 'POST',
+      headers: provider.buildHeaders(apiKey),
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Claude API Error:', errorText);
+      throw new Error(`${response.status}`);
+    }
+    const data = await response.json();
+    return data.content[0].text;
+  }
+
+  // ── Gemini uses a completely different format ──
+  if (provider.id === 'gemini') {
+    const systemMsg = messages.find(m => m.role === 'system');
+    const nonSystem = messages.filter(m => m.role !== 'system');
+    const contents = nonSystem.map(m => ({
+      role: m.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: m.content }],
+    }));
+    const body = { contents };
+    if (systemMsg) {
+      body.systemInstruction = { parts: [{ text: systemMsg.content }] };
+    }
+    body.generationConfig = { maxOutputTokens: maxTokens, temperature: 0.4 };
+
+    const url = `${provider.apiUrl}${provider.model}:generateContent?key=${apiKey}`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: provider.buildHeaders(apiKey),
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Gemini API Error:', errorText);
+      throw new Error(`${response.status}`);
+    }
+    const data = await response.json();
+    return data.candidates[0].content.parts[0].text;
+  }
+
+  // ── OpenRouter / OpenAI (standard OpenAI-compatible format) ──
+  const response = await fetch(provider.apiUrl, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${apiKey}`,
-      'HTTP-Referer': window.location.origin,
-      'X-Title': 'GenLayer Canvas'
-    },
+    headers: provider.buildHeaders(apiKey),
     body: JSON.stringify({
-      model: 'stepfun/step-3.5-flash:free',
+      model: provider.model,
       messages: messages,
       temperature: 0.4,
       max_tokens: maxTokens,
-    })
+    }),
   });
 
   if (!response.ok) {

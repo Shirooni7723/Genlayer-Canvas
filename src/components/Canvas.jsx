@@ -340,7 +340,7 @@ function Canvas() {
       {/* Logo - top left */}
       <div className="absolute top-4 left-4 z-10">
         <img
-          src="/logo.png"
+          src="/fulllogo.png"
           alt="GenLayer"
           className="h-8 w-auto select-none pointer-events-none"
           draggable={false}
