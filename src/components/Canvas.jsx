@@ -195,19 +195,23 @@ function Canvas() {
     }
   }, [setNodes, setEdges, mergeMode]);
 
-  // Ask AI about a contract
-  const handleAskAboutContract = useCallback((nodeId, question) => {
+  // Ask AI about a contract (instant -- uses pre-written explanation, no API call)
+  const handleAskAboutContract = useCallback((nodeId, contractCode, explanation) => {
     const contractNode = nodes.find((n) => n.id === nodeId);
     if (!contractNode) return;
 
     const newId = getNextNodeId();
+    const displayMessage = `Explain this GenLayer Intelligent Contract:\n\`\`\`python\n${contractCode}\n\`\`\``;
     const newNode = {
       id: newId,
       type: 'chatNode',
       position: { x: contractNode.position.x + 420, y: contractNode.position.y },
       data: {
-        messages: [{ role: 'user', content: question }],
-        isLoading: true,
+        messages: [
+          { role: 'user', content: displayMessage },
+          { role: 'assistant', content: explanation },
+        ],
+        isLoading: false,
       },
     };
 
@@ -223,27 +227,6 @@ function Canvas() {
         markerEnd: { type: MarkerType.ArrowClosed, color: '#000000' },
       },
     ]);
-
-    sendMessageToAI([], question).then((response) => {
-      setNodes((nds) =>
-        nds.map((n) => {
-          if (n.id === newId) {
-            return {
-              ...n,
-              data: {
-                ...n.data,
-                messages: [
-                  ...n.data.messages,
-                  { role: 'assistant', content: response },
-                ],
-                isLoading: false,
-              },
-            };
-          }
-          return n;
-        })
-      );
-    });
   }, [nodes, setNodes, setEdges]);
 
   // Create contract node from Dock
@@ -303,7 +286,7 @@ function Canvas() {
       onHighlightReply: (text) => handleHighlightReply(node.id, text),
       onMerge: () => handleMerge(node.id),
       onDelete: () => handleDeleteNode(node.id),
-      onAskAboutContract: (q) => handleAskAboutContract(node.id, q),
+      onAskAboutContract: (code, explanation) => handleAskAboutContract(node.id, code, explanation),
       isMergeMode: mergeMode !== null,
       isSelectedForMerge: mergeSelected.includes(node.id),
     },

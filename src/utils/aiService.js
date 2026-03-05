@@ -58,7 +58,7 @@ function queueRequest(fn) {
 /**
  * Make API call with error handling
  */
-async function makeAPICall(messages) {
+async function makeAPICall(messages, maxTokens = 1024) {
   const response = await fetch(API_URL, {
     method: 'POST',
     headers: {
@@ -71,6 +71,7 @@ async function makeAPICall(messages) {
       model: 'stepfun/step-3.5-flash:free',
       messages: messages,
       temperature: 0.4,
+      max_tokens: maxTokens,
     })
   });
 
@@ -94,7 +95,7 @@ export async function sendMessageToAI(conversationHistory, newMessage) {
   return queueRequest(async () => {
     try {
       // Search for relevant context based on the new message
-      const relevantChunks = searchByKeywords(newMessage, 8);
+      const relevantChunks = searchByKeywords(newMessage, 4);
       const hasRelevantContext = relevantChunks.length > 0 && relevantChunks[0].similarity > 0;
       const context = buildContext(relevantChunks);
 
@@ -160,11 +161,39 @@ Note: No relevant GenLayer documentation was found for this query. Answering wit
  * @param {string} query - The user's question
  * @returns {Promise<string>} - AI response
  */
+/**
+ * Explain a contract directly without RAG search (fast path)
+ * Skips documentation lookup since the contract code IS the context
+ * @param {string} contractCode - The contract code to explain
+ * @returns {Promise<string>} - AI explanation
+ */
+export async function explainContract(contractCode) {
+  return queueRequest(async () => {
+    try {
+      const messages = [
+        {
+          role: 'system',
+          content: `You are an expert on GenLayer Intelligent Contracts. Explain the given contract code clearly and concisely. Cover what the contract does, its key methods, and how it uses GenLayer features like IContract and EquivalencePrinciple. Keep the explanation focused and under 300 words. Use markdown formatting.`
+        },
+        {
+          role: 'user',
+          content: `Explain this GenLayer Intelligent Contract:\n\n\`\`\`python\n${contractCode}\n\`\`\``
+        }
+      ];
+
+      return await makeAPICall(messages, 512);
+    } catch (error) {
+      console.error('Error explaining contract:', error);
+      throw error;
+    }
+  });
+}
+
 export async function getAnswerFromAI(query) {
   return queueRequest(async () => {
     try {
       // Search for relevant context
-      const relevantChunks = searchByKeywords(query, 8);
+      const relevantChunks = searchByKeywords(query, 4);
       const hasRelevantContext = relevantChunks.length > 0 && relevantChunks[0].similarity > 0;
       const context = buildContext(relevantChunks);
 

@@ -19,6 +19,22 @@ class SimpleStorage(IContract):
 
     def update_storage(self, new_value: str):
         self.storage = new_value`,
+    explanation: `## Simple Storage Contract
+
+This is the most fundamental GenLayer Intelligent Contract -- a minimal read/write storage example that demonstrates the core contract structure.
+
+### How It Works
+
+- **Inherits from \`IContract\`** -- every GenLayer contract must extend \`IContract\`, which provides the base interface for deployment and execution on the GenLayer network.
+- **\`__init__(self, initial_value)\`** -- the constructor runs once at deployment time. It accepts an initial string value and stores it in \`self.storage\`. This is the contract's on-chain state.
+- **\`get_storage()\`** -- a read method that returns the current stored value. This is a pure query and does not modify state.
+- **\`update_storage(new_value)\`** -- a write method that replaces the stored value with a new string. When called, validators reach consensus on the state change through GenLayer's Optimistic Democracy mechanism.
+
+### Key Concepts
+
+- Contract state (\`self.storage\`) persists on-chain between calls
+- The \`EquivalencePrinciple\` is imported but not used here -- it would be needed if the contract involved AI-driven decisions where validators might produce semantically equivalent but differently worded outputs
+- This pattern is the GenLayer equivalent of Solidity's basic storage contracts, but written in Python for accessibility`,
   },
   {
     id: 'token-balance',
@@ -51,6 +67,24 @@ class LlmErc20(IContract):
 
     def get_balances(self) -> dict:
         return self.balances`,
+    explanation: `## LLM ERC20 Token Contract
+
+This contract implements an ERC20-style fungible token on GenLayer. It manages balances, minting, and transfers entirely on-chain using Python.
+
+### How It Works
+
+- **\`__init__()\`** -- initializes an empty balance ledger (\`self.balances\` dictionary) and sets \`total_supply\` to zero. No tokens exist at deployment.
+- **\`mint(to, amount)\`** -- creates new tokens and assigns them to the \`to\` address. Increases both the recipient's balance and the total supply. Any address that doesn't exist yet in the ledger gets initialized to zero first.
+- **\`transfer(from_addr, to, amount)\`** -- moves tokens between addresses. Includes a balance check that raises an exception if the sender doesn't have enough tokens. This is enforced by validators during consensus.
+- **\`get_balance_of(addr)\`** -- returns the token balance for a specific address. Returns 0 for unknown addresses.
+- **\`get_balances()\`** -- returns the entire balance ledger as a dictionary.
+
+### Key Concepts
+
+- State is stored as Python dictionaries (\`self.balances\`) which persist on-chain
+- The \"LLM\" in the name indicates this token contract is designed to work within GenLayer's AI-native environment -- it could be extended with AI-powered governance, dynamic supply rules, or intelligent transfer conditions using the EquivalencePrinciple
+- Error handling uses standard Python exceptions, which validators enforce during consensus
+- This is the GenLayer equivalent of a Solidity ERC20 contract, but significantly more readable and extensible`,
   },
   {
     id: 'prediction-market',
@@ -96,6 +130,24 @@ class PredictionMarket(IContract):
             "resolved": self.resolved,
             "outcome": self.outcome
         }`,
+    explanation: `## Prediction Market Contract
+
+This contract creates a decentralized prediction market where users bet on outcomes and AI validators resolve the result. This is where GenLayer's AI-native capabilities truly shine.
+
+### How It Works
+
+- **\`__init__(question)\`** -- deploys the market with a specific question (e.g., \"Will ETH hit $10k by December?\"). Initializes two betting pools (\"yes\" and \"no\"), and sets the market as unresolved.
+- **\`place_bet(user, side, amount)\`** -- allows users to place bets on either side. Includes guards: the market must still be open, and the side must be valid. Bets accumulate per user per side.
+- **\`resolve()\`** -- the core AI-powered method. This is \`async\` because it invokes the **EquivalencePrinciple**. Multiple validators independently evaluate the real-world outcome using AI. The EquivalencePrinciple ensures they agree on the meaning of the result, even if their exact wording differs. Once consensus is reached, the market is marked as resolved.
+- **\`_check_outcome()\`** -- a helper that formats the evaluation prompt for validators.
+- **\`get_status()\`** -- returns the current state of the market.
+
+### Key Concepts
+
+- The **EquivalencePrinciple** is used with \`comparative=True\`, meaning validators compare their AI-generated results and accept them if they are semantically equivalent -- not necessarily identical
+- This is impossible on traditional blockchains because they cannot interpret real-world data or reach consensus on subjective outcomes
+- The \`async/await\` pattern is required for any method that calls the EquivalencePrinciple, since it involves multi-validator coordination
+- This pattern enables use cases like insurance claims, sports betting, event prediction, and governance decisions -- all resolved on-chain by AI`,
   },
   {
     id: 'web-oracle',
@@ -136,6 +188,26 @@ class WebOracle(IContract):
 
     def get_query_count(self) -> int:
         return self.query_count`,
+    explanation: `## Web Oracle Contract
+
+This contract connects the GenLayer blockchain to the live internet. It fetches real-world web data and uses AI validators to interpret and verify the results -- eliminating the need for traditional oracle services like Chainlink.
+
+### How It Works
+
+- **\`__init__(url)\`** -- deploys the oracle with a target URL. This could be a news site, an API endpoint, a price feed, or any publicly accessible web resource. Also initializes a result cache and query counter.
+- **\`fetch_and_evaluate(prompt)\`** -- the main method. It performs two operations:
+  1. **Fetches live web data** using Python's \`requests\` library -- each validator independently retrieves the page content
+  2. **Interprets the data using AI** through the EquivalencePrinciple -- validators use AI to analyze the fetched content based on the provided prompt, then reach consensus on the interpretation
+- **\`_interpret(data, prompt)\`** -- a helper that structures the AI interpretation task, combining the raw web data with the user's prompt.
+- **\`get_last_result()\`** -- returns the most recent validated interpretation.
+- **\`get_query_count()\`** -- tracks how many queries have been processed.
+
+### Key Concepts
+
+- GenLayer contracts can **natively access the internet** -- no external oracle infrastructure needed. Each validator fetches the data independently, ensuring decentralization.
+- The **EquivalencePrinciple** ensures that even though different validators might phrase their interpretation differently, the network reaches consensus on the meaning
+- This pattern replaces entire oracle networks with a single contract. Use cases include price feeds, news verification, weather data, sports scores, API integrations, and any scenario where on-chain logic needs off-chain data
+- The \`requests\` import works because GenLayer's execution environment (GenVM) supports Python's standard library, unlike traditional blockchain VMs`,
   },
 ];
 
@@ -154,9 +226,7 @@ function ContractNode({ data }) {
 
   const handleAskAbout = () => {
     if (selectedContract && data.onAskAboutContract) {
-      data.onAskAboutContract(
-        `Explain this GenLayer Intelligent Contract:\n\`\`\`python\n${selectedContract.code}\n\`\`\``
-      );
+      data.onAskAboutContract(selectedContract.code, selectedContract.explanation);
     }
   };
 
